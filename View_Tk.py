@@ -60,6 +60,20 @@ def executable_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def app_data_dir():
+    """Katalog roboczy programu na wszystkie pliki dodatkowe i ustawienia:
+    C:\\Users\\%userprofile%\\AppData\\Roaming\\.polsoft\\View\\ (Windows),
+    z odpowiednikiem w katalogu domowym na innych systemach."""
+    if IS_WINDOWS:
+        base = os.environ.get("APPDATA") or os.path.join(
+            os.path.expanduser("~"), "AppData", "Roaming")
+    else:
+        base = os.path.join(os.path.expanduser("~"), ".config")
+    path = os.path.join(base, ".polsoft", "View")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
 def app_icon_path():
     for name in ("view.ico", "view.png"):
         p = resource_path(name)
@@ -533,9 +547,7 @@ def render_html(widget, source, theme, family, size):
 
 
 # ---------------------------------------------------------------------------
-# Ustawienia (przenośny plik JSON obok programu, z awaryjnym fallbackiem
-# do katalogu użytkownika, gdyby katalog programu był tylko-do-odczytu -
-# np. uruchomienie z płyty CD lub folderu chronionego).
+# Ustawienia (plik JSON w katalogu roboczym programu - app_data_dir()).
 # ---------------------------------------------------------------------------
 class Settings:
     FILENAME = "View.settings.json"
@@ -546,18 +558,7 @@ class Settings:
         self._load()
 
     def _resolve_path(self):
-        primary = os.path.join(executable_dir(), self.FILENAME)
-        try:
-            # sprawdź, czy katalog jest zapisywalny
-            testfile = os.path.join(executable_dir(), ".~writetest")
-            with open(testfile, "w") as f:
-                f.write("1")
-            os.remove(testfile)
-            return primary
-        except Exception:
-            fallback_dir = os.path.join(os.path.expanduser("~"), ".view")
-            os.makedirs(fallback_dir, exist_ok=True)
-            return os.path.join(fallback_dir, self.FILENAME)
+        return os.path.join(app_data_dir(), self.FILENAME)
 
     def _load(self):
         try:
